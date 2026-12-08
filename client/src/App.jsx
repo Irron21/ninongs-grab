@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { LoginPage, DesktopApp } from '@pages';
 import { queueManager } from '@utils/queueManager';
 
@@ -23,12 +23,12 @@ function App() {
     setToken(loginData.token || loginData.activeToken);
   };
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     setUser(null);
     setToken(null);
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('user');
-  };
+  }, []);
 
   useEffect(() => {
     const handler = () => handleLogout();

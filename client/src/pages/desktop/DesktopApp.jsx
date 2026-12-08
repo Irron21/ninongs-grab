@@ -1,22 +1,42 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import logoPng from '@assets/ninongs-icon.jpg';
 import { Icons } from '@shared';
 import api from '@utils/api';
 import '@styles/pages/desktop-app.css';
 
+// 6 Dashboard Sections
+import FleetMappingMonitoring from './FleetMappingMonitoring';
 import GeospatialRouteProfiling from './GeospatialRouteProfiling';
-import KPIAnalysisDashboard from './KPIAnalysisDashboard';
 import RNNForecasting from './RNNForecasting';
-import UserManagement from '@features/resources/UserManagement';
+import CarConditionMaintenance from './CarConditionMaintenance';
+import RentalReturns from './RentalReturns';
+import KPIAnalysisDashboard from './KPIAnalysisDashboard';
 
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+// Shift Log Ingestion Modal
+import ShiftLogUploaderModal from './ShiftLogUploaderModal';
+
+const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
 
 function DesktopApp({ user, token, onLogout }) {
-  const [view, setView] = useState('geospatial');
+  // Navigation View State: 'fleet', 'routes', 'rnn', 'maintenance', 'rentals', 'kpi'
+  const [view, setView] = useState('fleet');
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showProfile, setShowProfile] = useState(false);
-  const [resourceTab, setResourceTab] = useState('users');
   const [navPayload, setNavPayload] = useState(null);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+
+  // Customizable Global Fuel Price (Grounds all fuel cost projections across platform)
+  const [fuelPricePerLiter, setFuelPricePerLiter] = useState(() => {
+    const saved = localStorage.getItem('ninongs_fuel_price_php');
+    return saved ? parseFloat(saved) : 88.50;
+  });
+
+  const handleUpdateFuelPrice = (newPrice) => {
+    const val = Math.max(10, Math.min(250, Number(newPrice) || 88.50));
+    setFuelPricePerLiter(val);
+    localStorage.setItem('ninongs_fuel_price_php', val.toString());
+  };
+
   const lastActivityRef = useRef(Date.now());
   const timerIdRef = useRef(null);
 
@@ -28,19 +48,7 @@ function DesktopApp({ user, token, onLogout }) {
   const handleLogoutClick = useCallback(async (reason = 'USER_INITIATED') => {
     try {
       const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
-      const details = reason === 'IDLE_TIMEOUT'
-        ? 'System auto-logout due to inactivity'
-        : 'User logged out via Desktop Portal';
-
-      await api.post('/logs', {
-        action: 'LOGOUT',
-        details,
-        timestamp: new Date().toISOString()
-      }, config);
-      
-      // Perform server-side logout
-      await api.post('/logout', {}, config);
-
+      await api.post('/logout', {}, config).catch(() => {});
     } catch {
       void 0;
     } finally {
@@ -78,40 +86,101 @@ function DesktopApp({ user, token, onLogout }) {
 
   const getHeaderTitle = () => {
     switch (view) {
-      case 'geospatial': return 'Fleet Command Center';
-      case 'kpi-dashboard': return 'KPI Analysis Dashboard';
-      case 'rnn-forecasts': return 'RNN Forecasting';
-      case 'users': return 'Resource Management';
-      default: return 'Dashboard';
+      case 'fleet': return 'Fleet Mapping & Monitoring';
+      case 'routes': return 'Route & Congestion Analysis';
+      case 'rnn': return 'RNN Fuel Forecasting & Auditor';
+      case 'maintenance': return 'Car Condition & Preventive Maintenance';
+      case 'rentals': return 'Rental Returns & Boundary Remittances';
+      case 'kpi': return 'KPI & Operational Optimization Index (OOI)';
+      default: return 'Ninong’s Calamba Grab Management Dashboard';
     }
   };
 
   return (
     <div className="desktop-layout">
+      {/* SIDEBAR RAIL */}
       <aside className="sidebar-rail">
-        <div className="rail-logo"><img src={logoPng} alt="Ninong's Taxi Logo" className="ninongs-sidebar-logo" /></div>
+        <div className="rail-logo">
+          <img src={logoPng} alt="Ninong's Taxi Logo" className="ninongs-sidebar-logo" />
+        </div>
 
         <nav className="rail-menu">
-          <button className={`rail-btn ${view === 'geospatial' ? 'active' : ''}`} onClick={() => setView('geospatial')}>
-            <Icons.Truck />
+          {/* 1. Fleet Mapping & Monitoring */}
+          <button 
+            className={`rail-btn ${view === 'fleet' ? 'active' : ''}`} 
+            onClick={() => handleNavigate('fleet')}
+            title="1. Fleet Mapping & Monitoring"
+          >
+            <Icons.Truck size={28} />
+            <span className="rail-btn-label">Fleet</span>
           </button>
-          <button className={`rail-btn ${view === 'kpi-dashboard' ? 'active' : ''}`} onClick={() => setView('kpi-dashboard')}>
-            <Icons.Analytics />
+
+          {/* 2. Route & Congestion Analysis */}
+          <button 
+            className={`rail-btn ${view === 'routes' ? 'active' : ''}`} 
+            onClick={() => handleNavigate('routes')}
+            title="2. Route & Congestion Analysis"
+          >
+            <Icons.Route size={28} />
+            <span className="rail-btn-label">Routes</span>
           </button>
-          <button className={`rail-btn ${view === 'rnn-forecasts' ? 'active' : ''}`} onClick={() => setView('rnn-forecasts')}>
-            <Icons.Wallet />
+
+          {/* 3. RNN Forecasting */}
+          <button 
+            className={`rail-btn ${view === 'rnn' ? 'active' : ''}`} 
+            onClick={() => handleNavigate('rnn')}
+            title="3. RNN Fuel Forecasting"
+          >
+            <Icons.Zap size={28} />
+            <span className="rail-btn-label">RNN Fuel</span>
           </button>
-          {user.role === 'Admin' && ( 
-            <button className={`rail-btn ${view === 'users' ? 'active' : ''}`} onClick={() => setView('users')}>
-              <Icons.Profile />
-            </button>
-          )}
+
+          {/* 4. Car Condition & Preventive Maintenance */}
+          <button 
+            className={`rail-btn ${view === 'maintenance' ? 'active' : ''}`} 
+            onClick={() => handleNavigate('maintenance')}
+            title="4. Car Condition & PMS Tracker"
+          >
+            <Icons.Tool size={28} />
+            <span className="rail-btn-label">Condition</span>
+          </button>
+
+          {/* 5. Rental Returns */}
+          <button 
+            className={`rail-btn ${view === 'rentals' ? 'active' : ''}`} 
+            onClick={() => handleNavigate('rentals')}
+            title="5. Rental Returns (₱800 Boundary)"
+          >
+            <Icons.Wallet size={28} />
+            <span className="rail-btn-label">Rentals</span>
+          </button>
+
+          {/* 6. KPI & OOI Analysis */}
+          <button 
+            className={`rail-btn ${view === 'kpi' ? 'active' : ''}`} 
+            onClick={() => handleNavigate('kpi')}
+            title="6. KPI & Operational Index (OOI)"
+          >
+            <Icons.Analytics size={28} />
+            <span className="rail-btn-label">KPI & OOI</span>
+          </button>
         </nav>
 
+        {/* User profile & quick shift upload button */}
         <div className="rail-footer">
+          <button 
+            className="rail-upload-btn"
+            title="Upload Post-Shift Log"
+            onClick={() => setIsUploadModalOpen(true)}
+          >
+            <Icons.Upload size={20} />
+            <span className="upload-btn-label">Upload</span>
+          </button>
+
           <div
             className={`rail-profile ${showProfile ? 'active' : ''}`}
             onClick={(e) => { e.stopPropagation(); setShowProfile(!showProfile); }}
+            title="User Profile"
           >
             <Icons.Profile />
           </div>
@@ -121,11 +190,15 @@ function DesktopApp({ user, token, onLogout }) {
               <div className="menu-header">
                 <div className="menu-avatar"><Icons.Profile /></div>
                 <div className="menu-info">
-                  <span className="menu-name">{user.fullName || `${user.firstName || 'Admin'} ${user.lastName || 'User'}`}</span>
-                  <span className="menu-role-sub">{user.role}</span>
+                  <span className="menu-name">{user?.fullName || user?.firstName || 'Christian (Operations Manager)'}</span>
+                  <span className="menu-role-sub">{user?.role || 'Operations Manager'}</span>
                 </div>
               </div>
               <div className="menu-divider"></div>
+              <div className="menu-details-row">
+                <small>Locale: Ninong's Calamba Grab</small>
+                <small>Fleet: 15 Toyota Vios Units</small>
+              </div>
               <button className="menu-logout-btn" onClick={() => handleLogoutClick('USER_INITIATED')}>
                 Log Out
               </button>
@@ -134,45 +207,84 @@ function DesktopApp({ user, token, onLogout }) {
         </div>
       </aside>
 
+      {/* MAIN CONTENT AREA */}
       <main className="main-content">
+        {/* Top Header */}
         <header className="top-header">
           <div className="header-left">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '25px' }}>
+            <div className="header-titles">
+              <span className="header-pretitle">Ninong’s Calamba Grab • Operations Management Platform</span>
               <h1>{getHeaderTitle()}</h1>
-
-              {view === 'users' && (
-                <div className="resource-switch" style={{ width: '300px' }}>
-                  <div
-                    className="switch-bg"
-                    style={{
-                      width: '95px',
-                      transform: resourceTab === 'users' ? 'translateX(2px)'
-                        : resourceTab === 'trucks' ? 'translateX(100px)'
-                        : 'translateX(198px)'
-                    }}
-                  />
-                  <button className={`switch-option ${resourceTab === 'users' ? 'active' : ''}`} onClick={() => setResourceTab('users')}>Users</button>
-                  <button className={`switch-option ${resourceTab === 'trucks' ? 'active' : ''}`} onClick={() => setResourceTab('trucks')}>Trucks</button>
-                  <button className={`switch-option ${resourceTab === 'logs' ? 'active' : ''}`} onClick={() => setResourceTab('logs')}>Logs</button>
-                </div>
-              )}
             </div>
           </div>
+
           <div className="header-right">
+            {/* Global Fuel Price Customizer Widget */}
+            <div className="header-fuel-price-pill" title="Configurable fleet gasoline baseline (grounds all cost calculations across platform)">
+              <span className="hfp-label">Gasoline:</span>
+              <span className="hfp-currency">₱</span>
+              <input 
+                type="number"
+                step="0.50"
+                min="30"
+                max="200"
+                value={fuelPricePerLiter}
+                onChange={(e) => handleUpdateFuelPrice(e.target.value)}
+                className="hfp-input"
+                title="Change fleet fuel price per liter"
+              />
+              <span className="hfp-unit">/L</span>
+            </div>
+
+            <button 
+              className="header-upload-action-btn"
+              onClick={() => setIsUploadModalOpen(true)}
+            >
+              <Icons.Upload size={16} /> Upload Shift Log
+            </button>
+
             <div className="welcome-box">
-              <div className="welcome-text">Welcome, {user.role}</div>
-              <div className="date-text">{currentTime.toLocaleDateString()} {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+              <div className="welcome-text">{user?.role || 'Operations Manager'}</div>
+              <div className="date-text">
+                {currentTime.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} • {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              </div>
             </div>
           </div>
         </header>
 
+        {/* Content Body Rendering Current View */}
         <div className="content-body">
-          {view === 'geospatial' && <GeospatialRouteProfiling navPayload={navPayload} />}
-          {view === 'kpi-dashboard' && <KPIAnalysisDashboard />}
-          {view === 'rnn-forecasts' && <RNNForecasting onNavigate={handleNavigate} />}
-          {view === 'users' && user.role === 'Admin' && <UserManagement activeTab={resourceTab} />}
+          {view === 'fleet' && <FleetMappingMonitoring onNavigate={handleNavigate} navPayload={navPayload} />}
+          {view === 'routes' && (
+            <GeospatialRouteProfiling 
+              navPayload={navPayload} 
+              onNavigate={handleNavigate} 
+              fuelPrice={fuelPricePerLiter}
+              onUpdateFuelPrice={handleUpdateFuelPrice}
+            />
+          )}
+          {view === 'rnn' && (
+            <RNNForecasting 
+              onNavigate={handleNavigate} 
+              fuelPrice={fuelPricePerLiter}
+              onUpdateFuelPrice={handleUpdateFuelPrice}
+            />
+          )}
+          {view === 'maintenance' && <CarConditionMaintenance navPayload={navPayload} />}
+          {view === 'rentals' && <RentalReturns />}
+          {view === 'kpi' && <KPIAnalysisDashboard fuelPrice={fuelPricePerLiter} />}
         </div>
       </main>
+
+      {/* Shift Log Uploader Modal */}
+      <ShiftLogUploaderModal 
+        isOpen={isUploadModalOpen} 
+        onClose={() => setIsUploadModalOpen(false)}
+        onUploadComplete={(result) => {
+          // Switch to RNN view to see results
+          handleNavigate('rnn');
+        }}
+      />
     </div>
   );
 }
