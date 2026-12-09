@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { LoginPage, DesktopApp } from '@pages';
-import { queueManager } from '@utils/queueManager';
+import LoginPage from '@pages/LoginPage';
+import AppRouter from '@/app/router';
 
 function App() {
   const [user, setUser] = useState(() => {
@@ -62,19 +62,11 @@ function App() {
     }
   }, []);
 
-  useEffect(() => {
-    const handleOnline = () => {
-      queueManager.process();
-    };
-    window.addEventListener('online', handleOnline);
-    return () => window.removeEventListener('online', handleOnline);
-  }, []);
-
   if (!user) {
     return <LoginPage onLoginSuccess={handleLoginSuccess} />;
   }
 
-  return <DesktopApp user={user} token={token} onLogout={handleLogout} />;
+  return <AppRouter user={user} token={token} onLogout={handleLogout} />;
 }
 
 export default App;

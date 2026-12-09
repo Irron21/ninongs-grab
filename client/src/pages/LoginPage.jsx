@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import api from '@utils/api';
-import { Icons } from '@shared';
 import logoPng from '@assets/ninongs-icon.jpg';
 import '@styles/pages/login.css';
 
@@ -85,7 +85,7 @@ function LoginPage({ onLoginSuccess }) {
               className="password-toggle-icon" 
               onClick={() => setShowPassword(!showPassword)}
             >
-              {showPassword ? <Icons.EyeOff /> : <Icons.Eye />}
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </div>
           </div>
 

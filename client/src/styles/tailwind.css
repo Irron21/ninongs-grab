@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — Ninong's Calamba Grab v2 shell.
+ * Red / Amber / Green are reserved for OPERATIONAL SEVERITY only.
+ * Interactive accent is a neutral blue so it never reads as a status.
+ */
+@theme {
+  --font-sans: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+
+  --color-critical: #d93025;
+  --color-critical-bg: #fce8e6;
+  --color-caution: #fa903e;
+  --color-caution-bg: #feefe3;
+  --color-good: #1e8e3e;
+  --color-good-soft: #81c995;
+  --color-good-bg: #e6f4ea;
+
+  --color-ink: #202124;
+  --color-ink-muted: #5f6368;
+  --color-ink-subtle: #80868b;
+  --color-line: #e8eaed;
+  --color-canvas: #f8f9fa;
+  --color-surface: #ffffff;
+
+  --color-accent: #1a73e8;
+  --color-accent-bg: #e8f0fe;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-canvas text-ink antialiased; }
+}
+
+/* Leaflet must stay below drawers/menus */
+.leaflet-container { font-family: var(--font-sans); z-index: 0; }

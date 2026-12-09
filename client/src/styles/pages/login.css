@@ -49,7 +49,7 @@
     object-fit: contain;
 }
 
-form {
+.login-card form {
     width: 100%;
     display: flex;
     flex-direction: column;

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@styles/index.css';
+import '@styles/variables.css'; // legacy tokens still used by LoginPage
+import '@styles/tailwind.css'; // v2 shell design system
 import App from './App.jsx';
 
 if ('serviceWorker' in navigator) {
