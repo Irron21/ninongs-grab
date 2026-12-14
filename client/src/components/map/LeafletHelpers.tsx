@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import L from 'leaflet';
-import { useMap } from 'react-leaflet';
+import { TileLayer, useMap } from 'react-leaflet';
 import type { LatLng, Severity } from '@/types/domain';
 import { SEVERITY_COLOR } from '@/lib/thresholds';
 
@@ -30,6 +30,31 @@ export function makePlaybackIcon(severity: Severity | 'neutral', bearingDeg = 0)
         </div>
       </div>`,
   });
+}
+
+/**
+ * Shared basemap tile layer.
+ * Uses CARTO Positron (`light_all`) when `VITE_CARTO_API_KEY` is configured,
+ * and falls back to keyless OpenStreetMap tiles otherwise.
+ */
+export function BasemapTileLayer() {
+  const cartoKey = import.meta.env.VITE_CARTO_API_KEY?.trim();
+
+  if (cartoKey) {
+    return (
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; CARTO'
+        url={`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`}
+      />
+    );
+  }
+
+  return (
+    <TileLayer
+      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    />
+  );
 }
 
 /**

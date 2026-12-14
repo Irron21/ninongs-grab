@@ -13,13 +13,13 @@ import {
   YAxis,
 } from 'recharts';
 import type { MouseHandlerDataParam } from 'recharts/types/synchronisation/types';
-import { Circle, MapContainer, Marker, Polyline, TileLayer, Tooltip as LeafletTooltip } from 'react-leaflet';
+import { Circle, MapContainer, Marker, Polyline, Tooltip as LeafletTooltip } from 'react-leaflet';
 import { ArrowUpRight, Gauge, RotateCcw, Route as RouteIcon, Wrench, X } from 'lucide-react';
 import { fleetApi } from '@/services/fleetApi';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useSettings } from '@/app/SettingsContext';
 import { SingleAxisPanel } from '@/components/charts/SingleAxisPanel';
-import { MapFitBounds, makeEndpointIcon, makePlaybackIcon } from '@/components/map/LeafletHelpers';
+import { BasemapTileLayer, MapFitBounds, makeEndpointIcon, makePlaybackIcon } from '@/components/map/LeafletHelpers';
 import { AttributionPills, SeverityBadge } from '@/components/ui/SeverityBadge';
 import { ErrorPanel, ViewLoading } from '@/components/ui/States';
 import { CCS, CORRIDOR_LABEL, NEUTRAL, ROUTE, SEVERITY_COLOR } from '@/lib/thresholds';
@@ -350,10 +350,7 @@ export default function TripInvestigationDrawer() {
                     className="h-full min-h-[340px] w-full"
                     scrollWheelZoom
                   >
-                    <TileLayer
-                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; CARTO'
-                      url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-                    />
+                    <BasemapTileLayer />
                     <MapFitBounds points={fullPath} />
 
                     {/* 500 m Congestion Hotspot Buffers */}

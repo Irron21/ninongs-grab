@@ -13,7 +13,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Circle, CircleMarker, MapContainer, Polyline, TileLayer, Tooltip as LeafletTooltip, useMap } from 'react-leaflet';
+import { Circle, CircleMarker, MapContainer, Polyline, Tooltip as LeafletTooltip, useMap } from 'react-leaflet';
+import { BasemapTileLayer } from '@/components/map/LeafletHelpers';
 import { ArrowUpRight, Calendar, Compass, Crosshair, Flame, Layers, MapPin, SplitSquareHorizontal } from 'lucide-react';
 import { fleetApi } from '@/services/fleetApi';
 import { useApiQuery } from '@/hooks/useApiQuery';
@@ -319,10 +320,7 @@ export default function RouteCongestionView() {
                 <ViewLoading label="Loading CALABARZON geospatial layer…" />
               ) : (
                 <MapContainer center={CALABARZON_CENTER} zoom={12} className="h-full w-full" scrollWheelZoom>
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; CARTO'
-                    url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-                  />
+                  <BasemapTileLayer />
                   <MapFlyTo target={activeFlyTarget} />
 
                   {/* Historical Congestion Heatmap blobs */}
