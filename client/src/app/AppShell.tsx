@@ -104,7 +104,6 @@ function RailContent({ collapsed }: { collapsed: boolean }) {
         {!collapsed && (
           <div className="leading-tight">
             <div className="text-sm font-semibold text-ink">Ninong&rsquo;s Calamba Grab</div>
-            <div className="text-[11px] text-ink-muted">15 × Toyota Vios · ₱800 boundary</div>
           </div>
         )}
       </div>
